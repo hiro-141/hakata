@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>福岡 観光・グルメ・お土産ガイド</title>
+  <meta name="description" content="福岡の観光名所・おすすめ飲食店・お土産をまとめたガイド。地図・検索・絞り込み対応。">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --accent: #0ea5e9;
+      --chip: #f1f5f9;
+      --border: #e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+      color:var(--text); background:var(--bg);
+    }
+    header{
+      position:sticky; top:0; z-index:40;
+      backdrop-filter:saturate(180%) blur(8px);
+      background: rgba(255,255,255,.8);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1100px; margin:auto; padding:10px 16px;}
+    .title{display:flex; gap:10px; align-items:center; padding:6px 0}
+    .title h1{font-size:22px; margin:0}
+    .controls{
+      display:grid; grid-template-columns:1fr; gap:10px; padding:8px 0 12px;
+    }
+    .searchbar{
+      display:flex; gap:8px;
+      border:1px solid var(--border); border-radius:12px; padding:8px 10px;
+      background:#fff;
+    }
+    .searchbar input{flex:1; border:0; outline:0; font-size:16px}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap}
+    .tab{
+      padding:8px 12px; border:1px solid var(--border);
+      background:var(--chip); border-radius:999px; cursor:pointer; user-select:none;
+      font-size:14px;
+    }
+    .tab.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+    main{display:grid; grid-template-columns:1fr; gap:14px; padding:12px 0 24px}
+    .grid{
+      display:grid; grid-template-columns:1fr; gap:12px;
+    }
+    @media(min-width:900px){
+      main{grid-template-columns: 1.2fr .8fr}
+      .grid{grid-template-columns: repeat(2, minmax(0,1fr))}
+    }
+    .section{background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden}
+    .section header{position:unset; background:unset; border:0}
+    .section h2{font-size:18px; margin:0; padding:12px 14px; border-bottom:1px solid var(--border)}
+    .list{padding:12px}
+    .card{
+      border:1px solid var(--border);
+      border-radius:14px; padding:12px; background:#fff;
+      display:grid; gap:6px;
+    }
+    .card:hover{box-shadow:0 6px 20px rgba(0,0,0,.06)}
+    .name{font-weight:700}
+    .desc{color:var(--muted); font-size:14px; line-height:1.5}
+    .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:2px}
+    .chip{background:var(--chip); border:1px solid var(--border); padding:3px 8px; border-radius:999px; font-size:12px}
+    .meta{display:flex; gap:8px; flex-wrap:wrap; color:#555; font-size:13px}
+    .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px}
+    .btn{
+      border:1px solid var(--border); background:#fff; border-radius:10px; padding:8px 10px; font-size:14px; cursor:pointer
+    }
+    .btn.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+    #map{width:100%; height:380px}
+    .mapwrap{position:sticky; top:68px}
+    footer{border-top:1px solid var(--border); color:#777; font-size:12px; padding:16px}
+    .empty{color:#777; padding:8px 0}
+    .souvenir-grid{display:grid; grid-template-columns:1fr; gap:12px}
+    @media(min-width:700px){
+      .souvenir-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    details > summary{
+      cursor:pointer; padding:8px 12px; margin:0 12px 12px; border:1px dashed var(--border); border-radius:10px; background:#fafafa; list-style:none;
+    }
+    details > summary::-webkit-details-marker {display:none}
+    .muted{color:#777}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <h1>福岡 観光・グルメ・お土産ガイド</h1>
+      </div>
+      <div class="controls">
+        <div class="searchbar">
+          <input id="q" placeholder="キーワードで検索（例：大宰府、ラーメン、夜景、もつ鍋…）" />
+          <button class="btn" id="clearBtn" title="クリア">クリア</button>
+        </div>
+        <div class="tabs" id="tabs">
+          <div class="tab active" data-scope="all">すべて</div>
+          <div class="tab" data-scope="sight">観光</div>
+          <div class="tab" data-scope="food">飲食店</div>
+          <div class="tab" data-scope="souvenir">お土産</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <main>
+      <section class="section">
+        <h2>スポット一覧</h2>
+        <div class="list">
+          <div class="grid" id="cards"></div>
+          <div class="empty" id="empty" style="display:none">該当する項目がありません。</div>
+        </div>
+
+        <details>
+          <summary>📌 マップについて（初回セットアップ）</summary>
+          <div style="padding:0 4px 8px">
+            <ol>
+              <li><span class="muted">Google Cloud Console で Maps JavaScript API と Places API を有効化し、APIキーを発行してください。</span></li>
+              <li><span class="muted">本ファイル末尾の <code>YOUR_API_KEY_HERE</code> をあなたのキーに置き換えてください。</span></li>
+              <li><span class="muted">ページを再読み込みすると、各カードの地点が自動で地図にプロットされます。</span></li>
+            </ol>
+          </div>
+        </details>
+      </section>
+
+      <aside class="section mapwrap">
+        <h2>地図（Google Maps）</h2>
+        <div id="map"></div>
+        <div class="list">
+          <button class="btn" id="fitBtn">表示中のスポットを地図にフィット</button>
+          <button class="btn" id="clearMarkersBtn">地図のピンを消す</button>
+        </div>
+      </aside>
+    </main>
+
+    <section class="section">
+      <h2>お土産（買って嬉しい・渡して喜ばれる）</h2>
+      <div class="list souvenir-grid" id="souvenirs"></div>
+    </section>
+
+    <footer>
+      <div>最終更新：<span id="updated"></span></div>
+      <div class="muted">※ 営業時間・定休日・場所は変更になる場合があります。訪問前に最新情報をご確認ください。</div>
+    </footer>
+  </div>
+
+  <script>
+    // --- データ定義（必要に応じて編集／追加してください） -------------------------
+    const sights = [
+      {
+        id:"s1",
+        name:"太宰府天満宮",
+        area:"太宰府市",
+        tags:["学問の神様","歴史","神社"],
+        desc:"学問の神様・菅原道真公を祀る全国屈指の天満宮。参道の梅ヶ枝餅も名物。",
+        query:"太宰府天満宮"
+      },
+      {
+        id:"s2",
+        name:"福岡タワー",
+        area:"早良区（百道）",
+        tags:["展望台","夜景","デート"],
+        desc:"高さ234mのランドマーク。博多湾と市街地の大パノラマ。",
+        query:"福岡タワー"
+      },
+      {
+        id:"s3",
+        name:"大濠公園",
+        area:"中央区",
+        tags:["公園","散歩","美術館"],
+        desc:"水面が美しい市民の憩いの場。福岡市美術館や日本庭園も隣接。",
+        query:"大濠公園"
+      },
+      {
+        id:"s4",
+        name:"キャナルシティ博多",
+        area:"博多区",
+        tags:["ショッピング","噴水ショー","エンタメ"],
+        desc:"運河を中心にショップ・飲食・劇場が集まる複合施設。",
+        query:"キャナルシティ博多"
+      },
+      {
+        id:"s5",
+        name:"中洲屋台街",
+        area:"博多区（中洲）",
+        tags:["屋台","夜","B級グルメ"],
+        desc:"福岡の夜を代表する屋台エリア。ラーメン、おでん、焼きとん等。",
+        query:"中洲 屋台"
+      },
+      {
+        id:"s6",
+        name:"海の中道海浜公園／マリンワールド",
+        area:"東区",
+        tags:["海辺","家族","水族館"],
+        desc:"広大な海浜公園と水族館で1日楽しめるレジャースポット。",
+        query:"マリンワールド海の中道"
+      },
+      {
+        id:"s7",
+        name:"門司港レトロ",
+        area:"北九州市門司区",
+        tags:["レトロ建築","関門海峡","散策"],
+        desc:"大正ロマンの建築群と海峡ビュー。焼きカレーも名物。",
+        query:"門司港レトロ"
+      },
+      {
+        id:"s8",
+        name:"柳川 川下り",
+        area:"柳川市",
+        tags:["舟","情緒","日帰り"],
+        desc:"掘割の町をどんこ舟で巡る人気アクティビティ。",
+        query:"柳川 川下り"
+      }
+    ];
+
+    const foods = [
+      {
+        id:"f1",
+        name:"博多一双（ラーメン）",
+        area:"博多区",
+        tags:["豚骨","泡系","行列"],
+        desc:"濃厚クリーミーな“泡系”豚骨の人気店。",
+        query:"博多一双 博多駅東"
+      },
+      {
+        id:"f2",
+        name:"一風堂 大名本店（ラーメン）",
+        area:"中央区",
+        tags:["豚骨","王道"],
+        desc:"世界に展開する福岡発の名店。白丸・赤丸が定番。",
+        query:"一風堂 大名本店"
+      },
+      {
+        id:"f3",
+        name:"元祖長浜屋（ラーメン）",
+        area:"中央区（長浜）",
+        tags:["長浜ラーメン","朝ラー"],
+        desc:"替え玉文化の聖地的存在。早朝営業で朝ラーも。",
+        query:"元祖長浜屋 福岡"
+      },
+      {
+        id:"f4",
+        name:"やま中（もつ鍋）",
+        area:"南区/博多区",
+        tags:["もつ鍋","予約推奨"],
+        desc:"味噌ダレの名店。ぷるぷるのモツが人気。",
+        query:"もつ鍋 やま中 本店"
+      },
+      {
+        id:"f5",
+        name:"水たき長野（みずたき）",
+        area:"博多区",
+        tags:["水炊き","老舗"],
+        desc:"白濁スープの水炊き老舗。コラーゲンたっぷり。",
+        query:"水たき長野 博多"
+      },
+      {
+        id:"f6",
+        name:"天ぷら ひらお",
+        area:"博多周辺",
+        tags:["天ぷら","揚げたて","コスパ"],
+        desc:"揚げたて提供とイカの塩辛でおなじみの人気店。",
+        query:"天ぷら ひらお 本店"
+      },
+      {
+        id:"f7",
+        name:"とり田（みずたき・カレー）",
+        area:"博多/薬院",
+        tags:["水炊き","スパイス","ランチ"],
+        desc:"水炊きの名店が作る濃厚チキンカレーも話題。",
+        query:"とり田 博多"
+      },
+      {
+        id:"f8",
+        name:"中洲 屋台（各店）",
+        area:"中洲",
+        tags:["屋台","はしご","夜のみ"],
+        desc:"雰囲気重視で屋台をはしご。店は当日お好みで。",
+        query:"中洲 屋台 福岡"
+      }
+    ];
+
+    const souvenirs = [
+      {
+        name:"明太子（各社）",
+        tags:["定番","冷蔵"],
+        tip:"福さ◯・やま◯など老舗多数。チューブやバラコは配りやすい。"
+      },
+      {
+        name:"博多通りもん",
+        tags:["定番","日持ち"],
+        tip:"ミルク餡のしっとり饅頭。配布用に小分けが便利。"
+      },
+      {
+        name:"めんべい",
+        tags:["辛旨","軽い"],
+        tip:"明太の風味がきいた薄焼き煎餅。ばらまき土産に最適。"
+      },
+      {
+        name:"二◯加煎餅",
+        tags:["レトロ","映え"],
+        tip:"にわか面パッケージが名物。サクッと軽い甘さ。"
+      },
+      {
+        name:"博多の女（ひと）",
+        tags:["ロングセラー"],
+        tip:"バームロールに小豆羊羹を巻いた和洋折衷スイーツ。"
+      },
+      {
+        name:"博多人形（工芸）",
+        tags:["工芸品","長く残る"],
+        tip:"伝統工芸。記念や贈答に。小さめの置物も人気。"
+      }
+    ];
+
+    // --- UI レンダリング ------------------------------------------------------
+    const state = { scope:"all", q:"" };
+    const el = {
+      cards: document.getElementById('cards'),
+      empty: document.getElementById('empty'),
+      tabs: document.getElementById('tabs'),
+      q: document.getElementById('q'),
+      clearBtn: document.getElementById('clearBtn'),
+      fitBtn: document.getElementById('fitBtn'),
+      clearMarkersBtn: document.getElementById('clearMarkersBtn'),
+      souvenirs: document.getElementById('souvenirs'),
+      updated: document.getElementById('updated')
+    };
+    el.updated.textContent = new Date().toLocaleString('ja-JP',{ timeZone:'Asia/Tokyo' });
+
+    function getAllItems(){
+      return [
+        ...sights.map(x=>({ ...x, type:'sight'})),
+        ...foods.map(x=>({ ...x, type:'food'})),
+      ];
+    }
+
+    function renderSouvenirs(){
+      el.souvenirs.innerHTML = "";
+      souvenirs.forEach(s=>{
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div class="name">${s.name}</div>
+          <div class="chips">${s.tags.map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+          <div class="desc">${s.tip||""}</div>
+        `;
+        el.souvenirs.appendChild(div);
+      });
+    }
+
+    function match(item, q){
+      const hay = [item.name, item.area, ...(item.tags||[]), item.desc].join(" ").toLowerCase();
+      return hay.includes(q.toLowerCase());
+    }
+
+    function renderList(){
+      const items = getAllItems().filter(x=>{
+        const inScope = state.scope==='all' ? true : x.type===state.scope;
+        const inQuery = state.q ? match(x, state.q) : true;
+        return inScope && inQuery;
+      });
+      el.cards.innerHTML = "";
+      if(items.length===0){ el.empty.style.display='block'; return; }
+      el.empty.style.display='none';
+      items.forEach(x=>{
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div class="name">${x.name}</div>
+          <div class="meta">
+            <span>📍 ${x.area||"福岡"}</span>
+            <span>${x.type==='sight'?'観光':'飲食店'}</span>
+          </div>
+          <div class="chips">${(x.tags||[]).map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+          <div class="desc">${x.desc||""}</div>
+          <div class="actions">
+            <button class="btn" data-action="map" data-id="${x.id}">地図で見る</button>
+            <button class="btn" data-action="route" data-id="${x.id}">経路を開く</button>
+            <button class="btn" data-action="search" data-id="${x.id}">周辺を検索</button>
+          </div>
+        `;
+        el.cards.appendChild(div);
+      });
+    }
+
+    // --- タブ・検索イベント ----------------------------------------------------
+    el.tabs.addEventListener('click', (e)=>{
+      const t = e.target.closest('.tab'); if(!t) return;
+      [...el.tabs.children].forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      state.scope = t.dataset.scope;
+      renderList(); updateMapMarkers();
+    });
+    el.q.addEventListener('input', (e)=>{ state.q = e.target.value.trim(); renderList(); updateMapMarkers(); });
+    el.clearBtn.addEventListener('click', ()=>{ el.q.value=""; state.q=""; renderList(); updateMapMarkers(); });
+
+    // --- Google Maps 初期化＆Places検索 ----------------------------------------
+    let map, placesService, info, markers=[];
+    function initMap(){
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: {lat:33.5902, lng:130.4017}, zoom: 12, mapTypeControl:false
+      });
+      placesService = new google.maps.places.PlacesService(map);
+      info = new google.maps.InfoWindow();
+      renderList();
+      renderSouvenirs();
+      // 初期描画時にもマーカー作成
+      updateMapMarkers();
+      // カードのボタン操作
+      document.getElementById('cards').addEventListener('click', onCardAction);
+      document.getElementById('fitBtn').addEventListener('click', fitBoundsToMarkers);
+      document.getElementById('clearMarkersBtn').addEventListener('click', clearMarkers);
+    }
+
+    function onCardAction(e){
+      const btn = e.target.closest('button'); if(!btn) return;
+      const id = btn.dataset.id;
+      const item = getAllItems().find(x=>x.id===id);
+      if(!item) return;
+      if(btn.dataset.action==='map'){
+        findAndFocus(item);
+      }else if(btn.dataset.action==='route'){
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.name)}%20福岡`;
+        window.open(url, '_blank');
+      }else if(btn.dataset.action==='search'){
+        const url = `https://www.google.com/maps/search/${encodeURIComponent(item.name)}%20周辺`;
+        window.open(url, '_blank');
+      }
+    }
+
+    function clearMarkers(){
+      markers.forEach(m=>m.setMap(null));
+      markers = [];
+    }
+
+    function fitBoundsToMarkers(){
+      if(markers.length===0){ return; }
+      const bounds = new google.maps.LatLngBounds();
+      markers.forEach(m=>bounds.extend(m.getPosition()));
+      map.fitBounds(bounds);
+    }
+
+    function updateMapMarkers(){
+      // 現在のリストに合わせて再検索・再配置
+      clearMarkers();
+      const items = getAllItems().filter(x=>{
+        const inScope = state.scope==='all' ? true : x.type===state.scope;
+        const inQuery = state.q ? match(x, state.q) : true;
+        return inScope && inQuery;
+      });
+      // 件数が多いと配額になるので上限（例：20）
+      const limited = items.slice(0, 20);
+      limited.forEach(item => {
+        textSearchAndAddMarker(item);
+      });
+    }
+
+    function textSearchAndAddMarker(item){
+      placesService.textSearch({
+        query: item.query || item.name,
+        region: "jp"
+      }, (results, status)=>{
+        if(status !== google.maps.places.PlacesServiceStatus.OK || !results?.length) return;
+        const place = results[0];
+        const marker = new google.maps.Marker({
+          position: place.geometry.location,
+          map,
+          title: item.name,
+          icon: item.type==='food' ? undefined : undefined // デフォルト
+        });
+        marker.__item = item;
+        marker.addListener('click', ()=>{
+          info.setContent(`
+            <div style="min-width:220px">
+              <div style="font-weight:700;margin-bottom:4px">${item.name}</div>
+              <div style="color:#555;margin-bottom:6px">${item.area||"福岡"}</div>
+              <div style="font-size:12px;color:#666">${(item.tags||[]).join(" / ")}</div>
+              <div style="margin-top:6px">
+                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name+' 福岡')}" target="_blank">Googleマップで詳細を見る</a>
+              </div>
+            </div>
+          `);
+          info.open({anchor: marker, map});
+        });
+        markers.push(marker);
+      });
+    }
+
+    function findAndFocus(item){
+      placesService.textSearch({ query: item.query || item.name, region:"jp" }, (results,status)=>{
+        if(status !== google.maps.places.PlacesServiceStatus.OK || !results?.length) return;
+        const place = results[0];
+        map.panTo(place.geometry.location);
+        map.setZoom(15);
+      });
+    }
+
+    // --- Google Maps Loader ----------------------------------------------------
+    window.initMap = initMap;
+  </script>
+  <script async defer
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY_HERE&libraries=places&callback=initMap">
+  </script>
+</body>
+</html>
